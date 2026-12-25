@@ -1,0 +1,43 @@
+# SoulSilk. Read again with /soulsilk reload.
+config-version = 1
+
+[spawner]
+# The chance in percent that a mined spawner drops as an item (0 to 100).
+drop-chance = 100
+# false: players who would get nothing cannot break spawners at all.
+destroyable = true
+# What a player needs to mine a spawner.
+pickaxe-required = true
+silk-touch-required = true
+silk-touch-level = 1
+
+[item]
+# The name and the lore of spawner items, in MiniMessage. {entity} is the name of the mob
+# in the language of each player's game.
+name = "<yellow>{entity} Spawner"
+lore = ["<gray>Mob: <white>{entity}"]
+# Accept spawner items of the Bukkit plugin SilkSpawners. They carry no seal, so anybody
+# who can write item data (creative mode) could make their own.
+accept-silkspawners-items = false
+
+[permissions]
+# true: no permission is needed. `/soulsilk setup` sets all three.
+# Careful: players who can move spawners can build mob farms of any mob they find.
+disable-break = false
+disable-place = false
+disable-change = false
+
+[messages]
+# Tell players why something was refused.
+deny-break = true
+deny-place = true
+deny-change = true
+sounds = true
+
+[explosion]
+# Explosions when a spawner is broken, for players with soulsilk.explosion. Each list holds
+# tiers like { chance = 50, power = 2.0, set-fire = false, break-blocks = true }.
+# `normal`: broken without Silk Touch, `silktouch`: mined, `all`: both.
+all = []
+normal = []
+silktouch = []

@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulSilk"
+description = "Mine monster spawners with Silk Touch and place them again. A native port of SilkSpawners by Cornelius May and contributors."
+image = "docs/images/icon.png"
+category = "gameplay"

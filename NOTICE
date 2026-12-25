@@ -1,0 +1,31 @@
+SoulSilk
+Copyright (c) 2026 the SoulSilk authors
+Licensed under the MIT License (see LICENSE).
+
+SilkSpawners
+------------
+SoulSilk is a port of SilkSpawners (version 2, https://github.com/CorneliusMa/SilkSpawners_v2) by
+Cornelius May and contributors, licensed under the MIT License, Copyright (c) 2024 SilkSpawners:
+LICENSES/SilkSpawners-MIT.txt.
+
+What it does, its commands, permissions and settings follow SilkSpawners (state of commit
+54965f7780ca62e61e58d15c4859c1de18d4d307). The program itself is written anew in Rust, and its
+texts, pictures and logo are its own. SoulSilk is not an official version of SilkSpawners; please
+report its problems to SoulSilk, not to SilkSpawners.
+
+Soulshale
+---------
+The compiled plugin contains the plugin SDK of Soulshale (the crates soulshale-plugin,
+soulshale-abi and soulshale-keys, https://github.com/hthoene/soulshale), unmodified:
+
+  Soulshale
+  Copyright 2026 Hannes Thöne
+  Licensed under the Apache License, Version 2.0: LICENSES/Apache-2.0.txt
+
+SoulSilk works with soulshale-placeholders and soulshale-perms through the services of the server;
+it contains no code of them.
+
+Minecraft
+---------
+Minecraft is a trademark of Mojang AB. SoulSilk is not an official Minecraft product and is not
+approved by, associated with or endorsed by Mojang or Microsoft.

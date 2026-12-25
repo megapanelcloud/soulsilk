@@ -1,0 +1,17 @@
+# The package description the server reads before it loads the library.
+id = "soulsilk"
+name = "SoulSilk"
+version = "0.1.0"
+description = "Mine monster spawners with Silk Touch and place them again. A native port of SilkSpawners (MIT, Cornelius May and contributors)."
+# Plugin API version the plugin needs.
+api = "1.0"
+# Base name of the library: libsoulsilk.so, soulsilk.dll, libsoulsilk.dylib.
+library = "soulsilk"
+# The server calls the plugin from every world at once.
+threading = "concurrent"
+# Nothing runs while nobody is online.
+sleep-safe = true
+# config.toml and secret.key.
+uses = ["files"]
+# Placeholders and permission groups, when these are installed.
+soft-depends = ["soulshale-placeholders", "soulshale-perms"]
