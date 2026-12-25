@@ -4,9 +4,9 @@ Mine monster spawners with Silk Touch and place them somewhere else, on
 [Soulshale](https://github.com/hthoene/soulshale) servers. SoulSilk is a native port of the Bukkit plugin
 [SilkSpawners](https://github.com/CorneliusMa/SilkSpawners_v2) by Cornelius May and contributors.
 
-![A row of spawners with a gap; the player holds the spawner that stood there](docs/images/mined.png)
+![A player with a pickaxe in front of a spawner in a mossy dungeon](docs/images/dungeon.png)
 
-*A spawner taken out of the row, ready to move.*
+*A Silk Touch pickaxe is all it takes.*
 
 > [!TIP]
 > **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, plugins, console and backups in one panel.
@@ -40,9 +40,13 @@ players already carry cannot be placed any more.
 Mine a spawner with a **Silk Touch pickaxe**: it drops as an item that names its mob. Place it wherever you
 like. Right-click a spawner with a spawn egg to change its mob.
 
-![Spawners of three mobs in the hotbar; the chat names what was received](docs/images/give.png)
+![The inventory with the tooltip Zombie Spawner, Mob: Zombie](docs/images/tooltip.png)
 
-*Spawners are ordinary items that stack by mob: carry them, store them, trade them.*
+*The mined spawner is an item that names its mob. Spawners stack by mob: carry them, store them, trade them.*
+
+![A mob farm behind glass with a spawner, zombies, chests and hoppers](docs/images/farm.png)
+
+*The zombie spawner, placed again in a mob farm.*
 
 Who does not have the permission for a mob, or mines without Silk Touch, breaks the spawner as in Vanilla:
 it is gone and leaves experience. Set `destroyable = false` to refuse that break instead. Players in creative
