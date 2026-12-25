@@ -80,6 +80,12 @@ fn register_events(load: &mut Load<SoulSilk, Concurrent>) -> Result<()> {
         .ignore_cancelled()
         .nested()
         .handle(|p, ctx, e| p.0.on_interact(ctx, e))?;
+    // Last, when no plugin can call the explosion off any more.
+    load.on::<event::EntityExplode>()
+        .priority(Priority::MONITOR)
+        .ignore_cancelled()
+        .nested()
+        .handle(|_, ctx, e| events::explosion::on_explosion(ctx, e))?;
     load.on::<event::PlayerLeave>().handle(|p, _, e| {
         p.0.forget(e.player());
         Ok(())

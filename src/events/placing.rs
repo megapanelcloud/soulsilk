@@ -36,7 +36,12 @@ impl State {
         let player = e.player();
         let accept = values.accept_silkspawners;
         let known = |mob: &_| game.holds(mob);
-        let spawner = match items::read(&item, self.seal.as_ref(), accept, known)? {
+        // An item whose data cannot be read would be placed as an empty spawner.
+        let read = items::read(&item, self.seal.as_ref(), accept, known).unwrap_or_else(|why| {
+            soulshale_plugin::warn!("cannot read a spawner item, it is refused: {why}");
+            Read::Unverified
+        });
+        let spawner = match read {
             Read::Plain => return Ok(()),
             Read::Unverified => {
                 e.cancel();

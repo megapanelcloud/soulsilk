@@ -74,7 +74,8 @@ spawners without a drop.
 | `/soulsilk version` | shows the version | `soulsilk.command.version` |
 
 `empty` is the name of a spawner without a mob. `set` asks protection plugins that answer the server's
-protection service, as for placing a block, and keeps to the server's spawn protection.
+protection service, as for placing a block, and keeps to the server's spawn protection. When the protection
+cannot be asked, the spawner stays as it is.
 
 ![The help of /soulsilk in the chat](docs/images/help.png)
 
@@ -117,7 +118,7 @@ the server's placeholder service:
 
 | Placeholder | Value | Example |
 |---|---|---|
-| `%soulsilk_version%` | the plugin's version | `0.1.0` |
+| `%soulsilk_version%` | the plugin's version | `0.1.1` |
 | `%soulsilk_setup%` | whether spawners are open to everyone | `no` |
 | `%soulsilk_explosion%` | whether breaking a spawner sets off explosions for the player | `yes` |
 | `%soulsilk_can_break_<mob>%` | whether the player gets the item of this mob | `%soulsilk_can_break_zombie%` → `yes` |

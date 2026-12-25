@@ -2,10 +2,11 @@
 //! here is held while the server is asked for something.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 
 use soulshale_plugin::{
-    BlockState, Error, Key, Result, Uuid, WorldHandle, data_dir, raw, registry_entries, tag_entries,
+    BlockState, Error, Key, Result, Uuid, WorldHandle, raw, registry_entries, tag_entries,
 };
 
 use crate::config::{DEFAULTS, ServerConfig, Values};
@@ -88,6 +89,8 @@ pub struct State {
     pending: Mutex<HashMap<u128, Pending>>,
     /// Players whose explosions were switched with the command.
     explosions: Mutex<HashMap<u128, bool>>,
+    /// Held while `setup` writes `config.toml`.
+    saving: Mutex<()>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -103,6 +106,7 @@ impl State {
             seal,
             pending: Mutex::default(),
             explosions: Mutex::default(),
+            saving: Mutex::default(),
         }
     }
 
@@ -145,12 +149,12 @@ impl State {
         Ok(self.apply())
     }
 
-    /// Writes the three permission settings of `setup` and applies them.
-    pub fn save_setup(&self, open: bool) -> Result<()> {
+    /// Writes the three permission settings of `setup`; a reload applies them. It waits for
+    /// the disk, so it does not belong into a callback.
+    pub fn save_setup(&self, folder: &Path, open: bool) -> Result<()> {
         let flags = ["disable-break", "disable-place", "disable-change"].map(|key| (key, open));
-        let folder = data_dir().map_err(|e| Error::msg(e.to_string()))?;
-        storage::save_flags(&folder, "permissions", &flags).map_err(Error::msg)?;
-        self.reload().map(drop)
+        let _one_at_a_time = lock(&self.saving);
+        storage::save_flags(folder, "permissions", &flags).map_err(Error::msg)
     }
 
     /// Notes the spawner a player is breaking, or forgets the one of before.

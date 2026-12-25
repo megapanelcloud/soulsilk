@@ -4,13 +4,14 @@ use soulshale_plugin::abi::worlds::{ray_hit, raytrace_flag};
 use soulshale_plugin::services::{self, Action as Protected};
 use soulshale_plugin::{
     BlockPos, BlockState, Ctx, Invocation, OfflinePlayer, Player, Result, Sender, Uuid, Vec3,
-    World, WorldHandle, raw,
+    World, WorldHandle, error, raw,
 };
 
 use super::{refuse, reply};
 use crate::events::breaking::spawner_at;
 use crate::feedback::TAKEN;
 use crate::logic::mob::Mob;
+use crate::logic::protection::{Access, access};
 use crate::logic::spawn_area;
 use crate::messages::{Arg, Msg};
 use crate::permissions::{Action, may};
@@ -117,11 +118,15 @@ impl State {
         if ctx.world(world).block(pos)? != game.spawner {
             return refuse(inv, Msg::NoTarget, &[]);
         }
-        // Without an answer nobody may be kept from it.
-        if spawn_protected(ctx, player, world, pos)?
-            || !services::may(Some(player), Protected::Place, World(world), pos).unwrap_or(true)
-        {
-            return refuse(inv, Msg::Protected, &[]);
+        match access(spawn_protected(ctx, player, world, pos), || {
+            services::may(Some(player), Protected::Place, World(world), pos)
+        }) {
+            Access::Granted => {}
+            Access::Protected => return refuse(inv, Msg::Protected, &[]),
+            Access::Unknown(why) => {
+                error!("cannot ask whether a spawner is protected, it stays as it is: {why}");
+                return refuse(inv, Msg::Unavailable, &[]);
+            }
         }
         if spawner_at(ctx, world, pos)?.mobs() == [mob.clone()] {
             return refuse(inv, Msg::SetUnchanged, &[Arg::Mob(&mob)]);

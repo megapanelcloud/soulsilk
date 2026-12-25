@@ -182,7 +182,7 @@ impl State {
                     self.refuse(player, Msg::Unlucky, &[]);
                 }
                 if let Some(tier) = self.explosion(player, &values.explosion_normal) {
-                    Self::explode_soon(world, pos, tier)?;
+                    Self::explode_soon(player, world, pos, tier)?;
                 }
             }
             Outcome::DenyPermission | Outcome::DenyTool => {}

@@ -3,6 +3,13 @@
 `plugins/soulsilk/config.toml` is written on the first start. `/soulsilk reload` reads it again; a value that
 cannot be used is named in the log and its default counts.
 
+## Back up `secret.key`
+
+`plugins/soulsilk/secret.key` is made on the first start and seals every spawner item. **Back it up with your
+worlds**, and take it along when you move the server. Without the file, or with another one, no spawner that
+was mined before can be placed again; the items stay, but the server refuses them. Keep it private: whoever
+has it can forge spawner items.
+
 ## `[spawner]`
 
 | Key | Default | Meaning |
@@ -54,6 +61,10 @@ The texts are in `plugins/soulsilk/lang/`; a new file there adds a language.
 
 Explosions when a spawner is broken, for players with `soulsilk.explosion` (or switched on with
 `/soulsilk explosion enable <player>`).
+
+The explosion counts as the player's, so protection plugins see who set it off, and it hurts that player too.
+The blocks it breaks drop as after a creeper's explosion, which the game rule for mob explosion drop decay
+decides.
 
 | List | Counts for |
 |---|---|

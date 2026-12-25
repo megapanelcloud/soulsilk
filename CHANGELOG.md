@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+- `/soulsilk set` changes nothing when the protection cannot be asked; until now it went ahead.
+- The optional explosions count as the player's who broke the spawner, so protection plugins see who it was.
+  The player is still hurt by them. Blocks they break now drop as after a creeper's explosion.
+- A spawner item with unreadable data is refused; until now it was placed as an empty spawner.
+- `/soulsilk setup` writes `config.toml` in the background and makes sure it is on the disk before it
+  replaces the old file. The console reads the answer in the log.
+- The configuration guide says to back up `secret.key`.
+
 ## 0.1.0
 
 First version: a native port of SilkSpawners for Soulshale.

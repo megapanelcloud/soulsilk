@@ -74,8 +74,14 @@ fn setup() -> Tree {
     Command::literal("setup")
         .requires(node::SETUP)
         .executes(|p: &SoulSilk, _, inv| p.0.setup_warning(inv))
-        .then(Command::literal("confirm").executes(|p: &SoulSilk, _, inv| p.0.setup(inv, true)))
-        .then(Command::literal("revert").executes(|p: &SoulSilk, _, inv| p.0.setup(inv, false)))
+        .then(
+            Command::literal("confirm")
+                .executes(|p: &SoulSilk, _, inv| setup::setup(&p.0, inv, true)),
+        )
+        .then(
+            Command::literal("revert")
+                .executes(|p: &SoulSilk, _, inv| setup::setup(&p.0, inv, false)),
+        )
 }
 
 fn tree(name: &str) -> Tree {
