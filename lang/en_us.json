@@ -39,5 +39,8 @@
   "soulsilk.help_explosion": "explosions of a player",
   "soulsilk.help_setup": "opens spawners to every player",
   "soulsilk.help_reload": "reads config.toml again",
-  "soulsilk.help_click": "Click to type this command"
+  "soulsilk.help_click": "Click to type this command",
+  "soulsilk.warn_permission": "Careful: you may not take %s spawners. Mining destroys it.",
+  "soulsilk.warn_tool": "Careful: only a pickaxe with Silk Touch keeps this spawner.",
+  "soulsilk.reloaded_bad_text": "Read config.toml again. item.name or item.lore cannot be used, the default text counts. See the server log."
 }

@@ -49,6 +49,10 @@ messages! {
     DenyBreak = "deny_break", ERROR, "You may not take %s spawners.";
     /// A break refused for the tool.
     DenyTool = "deny_tool", ERROR, "Only a pickaxe with Silk Touch breaks spawners.";
+    /// A break starts that destroys the spawner for lack of permission.
+    WarnPermission = "warn_permission", WARNING, "Careful: you may not take %s spawners. Mining destroys it.";
+    /// A break starts that destroys the spawner because of the tool.
+    WarnTool = "warn_tool", WARNING, "Careful: only a pickaxe with Silk Touch keeps this spawner.";
     /// The drop chance failed.
     Unlucky = "unlucky", WARNING, "The spawner shattered.";
     /// A placement refused.
@@ -101,6 +105,8 @@ messages! {
     SaveFailed = "save_failed", ERROR, "config.toml could not be written: %s";
     /// The config was read again.
     Reloaded = "reloaded", SUCCESS, "Read config.toml again.";
+    /// The config was read, but the item text in it cannot be used.
+    ReloadedBadText = "reloaded_bad_text", WARNING, "Read config.toml again. item.name or item.lore cannot be used, the default text counts. See the server log.";
     /// The config could not be read.
     ReloadFailed = "reload_failed", ERROR, "The configuration was not reloaded: %s";
     /// The list of mobs.

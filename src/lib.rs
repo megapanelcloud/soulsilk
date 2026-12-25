@@ -61,8 +61,13 @@ fn register_events(load: &mut Load<SoulSilk, Concurrent>) -> Result<()> {
         .ignore_cancelled()
         .nested()
         .handle(|p, ctx, e| p.0.on_break(ctx, e))?;
-    load.on::<event::BlockDrop>()
+    load.on::<event::BlockDamage>()
+        .priority(Priority::HIGHEST)
         .ignore_cancelled()
+        .nested()
+        .handle(|p, ctx, e| p.0.on_damage(ctx, e))?;
+    // Cancelled or not: the block is gone by now, so a spawner that was taken is due.
+    load.on::<event::BlockDrop>()
         .nested()
         .handle(|p, ctx, e| p.0.on_drop(ctx, e))?;
     load.on::<event::BlockPlace>()

@@ -1,6 +1,7 @@
 //! The rules of the plugin without any call into the server, so that unit tests cover them.
 
 pub mod explosion;
+pub mod label;
 pub mod legacy;
 pub mod mob;
 pub mod rules;

@@ -7,4 +7,8 @@ First version: a native port of SilkSpawners for Soulshale.
 - Mine spawners with a Silk Touch pickaxe and place them again, with all their settings.
 - Sealed spawner items, permissions per mob, `setup`.
 - Commands to give and change spawners, optional explosions.
+- A warning above the hotbar when somebody starts to mine a spawner they would destroy.
+- The mined spawner is dropped as an item of its own, so plugins that collect or replace block drops can
+  neither lose nor copy it.
+- A name or lore the server cannot use is logged and replaced by the default text; no spawner is lost.
 - Placeholders, English and German.

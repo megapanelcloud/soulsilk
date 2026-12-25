@@ -24,7 +24,8 @@ Vanilla breaks a spawner slowly without a pickaxe, also with `pickaxe-required =
 | `accept-silkspawners-items` | `false` | place unsealed items of the Bukkit plugin SilkSpawners |
 
 `{entity}` is the mob's name in the language of each player's game. Items that were already mined keep their
-name and lore.
+name and lore. A name or lore the server cannot use is named in the log and by `/soulsilk reload`; spawner
+items then carry the default text.
 
 ## `[permissions]`
 
@@ -43,6 +44,8 @@ lines change; your comments stay.
 ## `[messages]`
 
 `deny-break`, `deny-place` and `deny-change` (all `true`) tell players why something was refused.
+`warn-destroy` (`true`) warns above the hotbar when somebody starts to mine a spawner they would destroy,
+for lack of the permission or of Silk Touch.
 `sounds` (`true`) plays a short sound when a spawner is taken, placed, refused or shattered.
 
 The texts are in `plugins/soulsilk/lang/`; a new file there adds a language.

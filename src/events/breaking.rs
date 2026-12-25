@@ -3,11 +3,13 @@
 //! cancels never gets that far, and two players cannot both remove one block.
 
 use soulshale_plugin::abi::game_mode;
-use soulshale_plugin::event::{BlockDropEvent, Event, PlayerBlockEvent};
+use soulshale_plugin::event::{BlockDamageEvent, BlockDropEvent, Event, PlayerBlockEvent};
 use soulshale_plugin::nbt::Compound;
-use soulshale_plugin::{BlockPos, Ctx, Player, Result, Uuid, WorldHandle, raw};
+use soulshale_plugin::{BlockPos, Ctx, ItemStack, Player, Result, Uuid, WorldHandle, error, raw};
 
-use crate::logic::rules::{self, Outcome, Tool};
+use crate::config::Values;
+use crate::items;
+use crate::logic::rules::{self, Loss, Outcome, Tool};
 use crate::logic::spawner::Spawner;
 use crate::messages::{Arg, Msg};
 use crate::permissions::{Action, may};
@@ -15,16 +17,16 @@ use crate::random;
 use crate::state::{Game, State};
 
 /// A spawner a player is breaking, between the break and its drops.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Pending {
     /// Its world.
     pub world: WorldHandle,
     /// Its place.
     pub pos: (i32, i32, i32),
-    /// Its data.
-    pub spawner: Spawner,
     /// What the rules decided.
     pub outcome: Outcome,
+    /// The item to drop when the player gets the spawner.
+    pub item: Option<ItemStack>,
 }
 
 /// The data of the spawner block at a place.
@@ -45,7 +47,40 @@ fn tool(ctx: &Ctx<'_>, game: &Game, player: Uuid) -> Result<Tool> {
     })
 }
 
+/// Whether a player gets spawners of this data.
+fn permitted(values: &Values, player: Uuid, spawner: &Spawner) -> bool {
+    values.disable_break
+        || spawner
+            .mobs()
+            .iter()
+            .all(|mob| may(player, Action::Break, mob))
+}
+
 impl State {
+    /// A player starts to break a block: whoever would destroy a spawner is told in time.
+    pub fn on_damage(&self, ctx: &Ctx<'_>, e: &mut BlockDamageEvent<'_>) -> Result<()> {
+        let Some(game) = self.game() else {
+            return Ok(());
+        };
+        if e.state() != game.spawner.0 {
+            return Ok(());
+        }
+        let values = self.values();
+        let player = e.player();
+        if !values.warn_destroy || Player::new(player).info()?.game_mode == game_mode::CREATIVE {
+            return Ok(());
+        }
+        let spawner = spawner_at(ctx, e.world(), e.pos())?;
+        let permitted = permitted(&values, player, &spawner);
+        let (msg, mob) = match values.rules.loss(permitted, tool(ctx, game, player)?) {
+            Some(Loss::Permission) => (Msg::WarnPermission, spawner.mob()),
+            Some(Loss::Tool) => (Msg::WarnTool, spawner.mob()),
+            None => return Ok(()),
+        };
+        // Without a sound: every new try would repeat it.
+        Player::new(player).action_bar(msg.component(&[Arg::Mob(&mob)]))
+    }
+
     /// A player breaks a block.
     pub fn on_break(&self, ctx: &Ctx<'_>, e: &mut PlayerBlockEvent<'_>) -> Result<()> {
         let Some(game) = self.game() else {
@@ -61,18 +96,25 @@ impl State {
         }
         let values = self.values();
         let spawner = spawner_at(ctx, e.world(), e.pos())?;
-        let permitted = values.disable_break
-            || spawner
-                .mobs()
-                .iter()
-                .all(|mob| may(player, Action::Break, mob));
+        let permitted = permitted(&values, player, &spawner);
         let tool = tool(ctx, game, player)?;
-        if self.seal.is_none() && permitted && values.rules.takes(tool) {
-            // Without the key there is no item to give: the spawner stays.
-            e.cancel();
-            self.refuse(player, Msg::Unavailable, &[]);
-            return Ok(());
-        }
+        // The item is made while the block still stands: without it the spawner stays.
+        let item = if permitted && values.rules.takes(tool) {
+            let item = self.seal.as_ref();
+            match item.map(|key| items::build(&values, key, &spawner, 1)) {
+                Some(Ok(item)) => Some(item),
+                failed => {
+                    if let Some(Err(why)) = failed {
+                        error!("cannot make a spawner item, the spawner stays: {why}");
+                    }
+                    e.cancel();
+                    self.refuse(player, Msg::Unavailable, &[]);
+                    return Ok(());
+                }
+            }
+        } else {
+            None
+        };
         let outcome = values.rules.decide(permitted, tool, random::unit() * 100.0);
         match outcome {
             Outcome::DenyPermission | Outcome::DenyTool => {
@@ -101,8 +143,8 @@ impl State {
             Some(Pending {
                 world: e.world(),
                 pos: (pos.x, pos.y, pos.z),
-                spawner,
                 outcome,
+                item,
             }),
         );
         Ok(())
@@ -128,7 +170,9 @@ impl State {
         match pending.outcome {
             Outcome::Keep => {
                 e.set_experience(0);
-                self.drop_spawner(ctx, e, &pending.spawner)?;
+                if let Some(item) = &pending.item {
+                    self.drop_spawner(ctx, e, item)?;
+                }
             }
             Outcome::Destroy { unlucky } => {
                 if unlucky {
@@ -153,8 +197,8 @@ mod tests {
         let pending = Pending {
             world: WorldHandle::NONE,
             pos: (1, 2, 3),
-            spawner: Spawner::of(&crate::logic::mob::Mob::empty()),
             outcome: Outcome::Keep,
+            item: None,
         };
         let state = State::new(None);
         let player = Uuid::from_u128(7);

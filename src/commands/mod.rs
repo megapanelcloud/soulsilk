@@ -146,7 +146,8 @@ impl State {
 
     fn reload_command(&self, inv: &Invocation<'_>) -> Result<i32> {
         match self.reload() {
-            Ok(()) => reply(inv, Msg::Reloaded, &[]),
+            Ok(true) => reply(inv, Msg::Reloaded, &[]),
+            Ok(false) => reply(inv, Msg::ReloadedBadText, &[]),
             Err(e) => {
                 let why = e.message().unwrap_or("?").to_owned();
                 refuse(inv, Msg::ReloadFailed, &[Arg::Text(&why)])

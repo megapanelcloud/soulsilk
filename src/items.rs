@@ -1,8 +1,9 @@
 //! Spawner items: built from the data of a spawner, and read back when they are placed.
 
-use soulshale_plugin::{DataHolder, Error, ItemMeta, ItemStack, Result, Text};
+use soulshale_plugin::{DataHolder, Error, ItemMeta, ItemStack, Result, Text, error};
 
 use crate::config::Values;
+use crate::logic::label::Label;
 use crate::logic::legacy;
 use crate::logic::mob::Mob;
 use crate::logic::seal::Key;
@@ -35,21 +36,41 @@ pub fn markup(template: &str, mob: &Mob) -> String {
     format!("<!italic>{}", template.replace("{entity}", &name))
 }
 
-/// A stack of spawner items.
-pub fn build(values: &Values, key: &Key, spawner: &Spawner, count: u32) -> Result<ItemStack> {
-    let mob = spawner.mob();
+/// A stack with the name and lore, without a spawner yet.
+fn labelled(label: &Label, mob: &Mob, count: u32) -> Result<ItemStack> {
     let meta = ItemMeta::new()
-        .lore(
-            values
-                .lore
-                .iter()
-                .map(|line| Text::mini(&markup(line, &mob))),
-        )
+        .lore(label.lore.iter().map(|line| Text::mini(&markup(line, mob))))
         // Vanilla's hint about spawn eggs: the item says itself what it spawns.
         .hide("minecraft:block_entity_data");
-    let item = ItemStack::of("minecraft:spawner", count)?
-        .with_name(&Text::mini(&markup(&values.name, &mob)))?
-        .with(&meta)?;
+    ItemStack::of("minecraft:spawner", count)?
+        .with_name(&Text::mini(&markup(&label.name, mob)))?
+        .with(&meta)
+}
+
+/// Why the server refuses items with this label; `None` when it takes them.
+pub fn unusable(label: &Label) -> Option<Error> {
+    [
+        Mob::parse("zombie").unwrap_or_else(Mob::empty),
+        Mob::empty(),
+    ]
+    .iter()
+    .find_map(|mob| labelled(label, mob, 1).err())
+}
+
+/// Says in the log that the configured name or lore is left out.
+pub fn report_unusable(why: &Error) {
+    error!("config.toml: item.name or item.lore cannot be used, the default text counts: {why}");
+}
+
+/// A stack of spawner items. A label the server refuses gives way to the default one, so that
+/// a mistake in the config never costs a spawner.
+pub fn build(values: &Values, key: &Key, spawner: &Spawner, count: u32) -> Result<ItemStack> {
+    let mob = spawner.mob();
+    let (item, why) = values.label.build(|label| labelled(label, &mob, count));
+    if let Some(why) = why {
+        report_unusable(&why);
+    }
+    let item = item?;
     let data = spawner.to_bytes();
     let seal = key
         .seal(&data)

@@ -6,9 +6,7 @@ use soulshale_plugin::scheduler;
 use soulshale_plugin::{BlockPos, Ctx, ItemStack, Key, Owner, Result, Uuid, Vec3, WorldHandle};
 
 use crate::feedback::TAKEN;
-use crate::items;
 use crate::logic::explosion::{self, Tier};
-use crate::logic::spawner::Spawner;
 use crate::random;
 use crate::state::State;
 
@@ -50,59 +48,51 @@ impl State {
         Ok(())
     }
 
-    /// Puts the item of a mined spawner into the world: with the other drops, or shielded
-    /// when an explosion goes off next to it.
+    /// Puts the item of a mined spawner into the world, shielded when an explosion goes off
+    /// next to it. It is an entity of its own and not one of the block's drops: a plugin that
+    /// takes or replaces those can neither lose nor copy it.
     pub fn drop_spawner(
         &self,
         ctx: &Ctx<'_>,
-        e: &mut BlockDropEvent<'_>,
-        spawner: &Spawner,
+        e: &BlockDropEvent<'_>,
+        item: &ItemStack,
     ) -> Result<()> {
         let values = self.values();
-        let Some(key) = &self.seal else {
-            return Ok(());
-        };
-        let item = items::build(&values, key, spawner, 1)?;
         let player = e.player();
-        match self.explosion(player, &values.explosion_silktouch) {
-            None => {
-                let mut drops: Vec<_> = e.drops().iter().map(|d| d.handle()).collect();
-                drops.push(item.handle());
-                e.set_drops(&drops);
-            }
-            Some(tier) => {
-                Self::drop_shielded(ctx, e.world(), e.pos(), player, &item)?;
-                Self::explode_soon(e.world(), e.pos(), tier)?;
-            }
+        let tier = self.explosion(player, &values.explosion_silktouch);
+        Self::drop_item(ctx, e.world(), e.pos(), player, item, tier.is_some())?;
+        if let Some(tier) = tier {
+            Self::explode_soon(e.world(), e.pos(), tier)?;
         }
         self.play(player, TAKEN);
         Ok(())
     }
 
-    /// Drops an item that no explosion harms for a moment. A server that refuses the item
-    /// entity gives it to the player instead.
-    fn drop_shielded(
+    /// Drops an item, if asked one that no explosion harms for a moment. A server that
+    /// refuses the item entity gives it to the player instead.
+    fn drop_item(
         ctx: &Ctx<'_>,
         world: WorldHandle,
         pos: BlockPos,
         player: Uuid,
         item: &ItemStack,
+        shielded: bool,
     ) -> Result<()> {
-        let nbt = format!(
-            "{{Item:{},Invulnerable:1b,PickupDelay:10s}}",
-            item.to_snbt()?
-        );
-        let at = centre(pos);
-        match ctx
-            .world(world)
-            .spawn(Key::of("minecraft:item")?, at, 0.0, 0.0, &nbt)
-        {
-            Ok(entity) => {
+        let shield = if shielded { ",Invulnerable:1b" } else { "" };
+        let item_type = Key::of("minecraft:item")?;
+        let spawned = item.to_snbt().and_then(|snbt| {
+            let nbt = format!("{{Item:{snbt},PickupDelay:10s{shield}}}");
+            ctx.world(world)
+                .spawn(item_type, centre(pos), 0.0, 0.0, &nbt)
+        });
+        match spawned {
+            Ok(entity) if shielded => {
                 scheduler::run_on(Owner::of_entity(entity), SHIELDED_TICKS, move |ctx| {
                     ctx.entity(entity).merge_nbt("{Invulnerable:0b}")
                 })?;
                 Ok(())
             }
+            Ok(_) => Ok(()),
             Err(e) => {
                 soulshale_plugin::warn!("cannot drop a spawner, giving it to the player: {e}");
                 ctx.player(player).give(item)

@@ -10,6 +10,8 @@ use soulshale_plugin::{
 
 use crate::config::{DEFAULTS, ServerConfig, Values};
 use crate::events::breaking::Pending;
+use crate::items;
+use crate::logic::label::Label;
 use crate::logic::mob::{EMPTY, Mob};
 use crate::logic::seal::Key as SealKey;
 use crate::permissions as node;
@@ -114,19 +116,25 @@ impl State {
         Arc::clone(&self.values.read().unwrap_or_else(PoisonError::into_inner))
     }
 
-    /// Takes over the config the server has read.
-    pub fn apply(&self) {
-        let values = Values::read(&ServerConfig, |text| {
+    /// Takes over the config the server has read; `false` when it replaced the item text.
+    pub fn apply(&self) -> bool {
+        let mut values = Values::read(&ServerConfig, |text| {
             soulshale_plugin::warn!("config.toml: {text}");
         });
+        let unusable = items::unusable(&values.label);
+        if let Some(why) = &unusable {
+            items::report_unusable(why);
+            values.label = Label::default();
+        }
         *self.values.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(values);
+        unusable.is_none()
     }
 
-    /// Reads `config.toml` again. The values stay as they are when it is broken.
-    pub fn reload(&self) -> Result<()> {
+    /// Reads `config.toml` again. The values stay as they are when it is broken; `false` when
+    /// the item text was replaced.
+    pub fn reload(&self) -> Result<bool> {
         raw::data::config_load(DEFAULTS)?;
-        self.apply();
-        Ok(())
+        Ok(self.apply())
     }
 
     /// Writes the three permission settings of `setup` and applies them.
@@ -134,7 +142,7 @@ impl State {
         let flags = ["disable-break", "disable-place", "disable-change"].map(|key| (key, open));
         let folder = data_dir().map_err(|e| Error::msg(e.to_string()))?;
         storage::save_flags(&folder, "permissions", &flags).map_err(Error::msg)?;
-        self.reload()
+        self.reload().map(drop)
     }
 
     /// Notes the spawner a player is breaking, or forgets the one of before.

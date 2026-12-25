@@ -54,6 +54,15 @@ pub struct Tool {
     pub silk_touch: u32,
 }
 
+/// Why a break would lose the spawner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Loss {
+    /// The player may not take it.
+    Permission,
+    /// The tool cannot take it.
+    Tool,
+}
+
 /// The end of a break.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -75,6 +84,17 @@ impl BreakRules {
     pub fn takes(&self, tool: Tool) -> bool {
         (tool.pickaxe || !self.pickaxe_required)
             && (tool.silk_touch >= self.silk_touch_level || !self.silk_touch_required)
+    }
+
+    /// Why a player would destroy a spawner by breaking it, to warn before it happens. `None`
+    /// when they get it, or when the break is refused anyway.
+    pub fn loss(&self, permitted: bool, tool: Tool) -> Option<Loss> {
+        match () {
+            () if !self.destroyable => None,
+            () if !permitted => Some(Loss::Permission),
+            () if !self.takes(tool) => Some(Loss::Tool),
+            () => None,
+        }
     }
 
     /// What happens when a player, who has the permission or not, breaks a spawner; `roll`
@@ -178,5 +198,22 @@ mod tests {
             ..BreakRules::default()
         };
         assert!(!strict.takes(SILK));
+    }
+
+    #[test]
+    fn players_who_would_destroy_a_spawner_are_warned() {
+        let rules = BreakRules::default();
+        let silk = Tool {
+            pickaxe: true,
+            silk_touch: 1,
+        };
+        assert_eq!(rules.loss(true, silk), None);
+        assert_eq!(rules.loss(false, silk), Some(Loss::Permission));
+        assert_eq!(rules.loss(true, Tool::default()), Some(Loss::Tool));
+        let kept = BreakRules {
+            destroyable: false,
+            ..rules
+        };
+        assert_eq!(kept.loss(false, Tool::default()), None);
     }
 }

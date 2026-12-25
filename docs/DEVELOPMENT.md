@@ -7,6 +7,7 @@
 | `logic/spawner` | The data of a spawner: what is kept in the item and written back |
 | `logic/seal` | HMAC-SHA256 over that data with the key of the server |
 | `logic/rules` | What happens to a broken spawner |
+| `logic/label` | The item's name and lore, with the default as fallback |
 | `logic/explosion`, `logic/mob`, `logic/legacy` | Explosion tiers, mob names, items of SilkSpawners |
 | `logic/toml_edit` | Changes switches in `config.toml` and keeps the comments |
 | `events/breaking`, `events/placing`, `events/egg`, `events/explosion` | What players do |
@@ -19,8 +20,10 @@ Everything in `logic` runs without a server; its unit tests run with `cargo test
 
 How nothing gets doubled:
 
-- The block break only notes what should happen. The item is made when the server reports the drops of the block,
-  so a break that another plugin cancels gives nothing.
+- The block break makes the item while the block still stands and only notes it. It enters the world when the
+  server reports the drops of the block, so a break that another plugin cancels gives nothing.
+- The item is spawned as an entity of its own, never added to the block's drops: since beta.39 every handler
+  of `BlockDrop` sees the original drops, so a later one would throw the addition away.
 - A block is placed and its data written in the same callback, before the item is taken; there is never an
   empty spawner in between.
 - A mined spawner leaves no experience.

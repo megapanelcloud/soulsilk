@@ -49,8 +49,9 @@ like. Right-click a spawner with a spawn egg to change its mob.
 *The zombie spawner, placed again in a mob farm.*
 
 Who does not have the permission for a mob, or mines without Silk Touch, breaks the spawner as in Vanilla:
-it is gone and leaves experience. Set `destroyable = false` to refuse that break instead. Players in creative
-mode break spawners without a drop.
+it is gone and leaves experience. They are warned above the hotbar as soon as they start to mine it
+(`warn-destroy`). Set `destroyable = false` to refuse that break instead. Players in creative mode break
+spawners without a drop.
 
 ## Commands
 

@@ -32,6 +32,8 @@ disable-change = false
 deny-break = true
 deny-place = true
 deny-change = true
+# Warn above the hotbar when somebody starts to mine a spawner they would destroy.
+warn-destroy = true
 sounds = true
 
 [explosion]

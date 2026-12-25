@@ -39,5 +39,8 @@
   "soulsilk.help_explosion": "Explosionen eines Spielers",
   "soulsilk.help_setup": "gibt Spawner für alle frei",
   "soulsilk.help_reload": "liest config.toml neu ein",
-  "soulsilk.help_click": "Klicken, um den Befehl einzugeben"
+  "soulsilk.help_click": "Klicken, um den Befehl einzugeben",
+  "soulsilk.warn_permission": "Vorsicht: %s-Spawner darfst du nicht mitnehmen. Beim Abbauen geht er kaputt.",
+  "soulsilk.warn_tool": "Vorsicht: Nur mit Behutsamkeits-Spitzhacke bleibt dieser Spawner erhalten.",
+  "soulsilk.reloaded_bad_text": "config.toml neu gelesen. item.name oder item.lore ist unbrauchbar, es gilt der Standardtext. Siehe Server-Log."
 }

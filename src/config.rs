@@ -4,6 +4,7 @@ use soulshale_plugin::raw;
 use toml::{Table, Value};
 
 use crate::logic::explosion::{self, Tier};
+use crate::logic::label::Label;
 use crate::logic::rules::BreakRules;
 
 /// The `config.toml` a new server gets.
@@ -37,10 +38,8 @@ impl Source for ServerConfig {
 pub struct Values {
     /// The rules of breaking.
     pub rules: BreakRules,
-    /// The name of spawner items.
-    pub name: String,
-    /// The lore of spawner items.
-    pub lore: Vec<String>,
+    /// The name and lore of spawner items.
+    pub label: Label,
     /// Whether items of the Bukkit plugin SilkSpawners are taken.
     pub accept_silkspawners: bool,
     /// Breaking needs no permission.
@@ -55,6 +54,8 @@ pub struct Values {
     pub deny_place: bool,
     /// Say why a change was refused.
     pub deny_change: bool,
+    /// Warn before a break that destroys the spawner.
+    pub warn_destroy: bool,
     /// Play short sounds.
     pub sounds: bool,
     /// Explosions of every break.
@@ -69,8 +70,7 @@ impl Default for Values {
     fn default() -> Values {
         Values {
             rules: BreakRules::default(),
-            name: "<yellow>{entity} Spawner".to_owned(),
-            lore: vec!["<gray>Mob: <white>{entity}".to_owned()],
+            label: Label::default(),
             accept_silkspawners: false,
             disable_break: false,
             disable_place: false,
@@ -78,6 +78,7 @@ impl Default for Values {
             deny_break: true,
             deny_place: true,
             deny_change: true,
+            warn_destroy: true,
             sounds: true,
             explosion_all: Vec::new(),
             explosion_normal: Vec::new(),
@@ -166,13 +167,15 @@ impl Values {
         }
         Values {
             rules: read.rules(),
-            name: read.text("item.name", default.name),
-            lore: read.get("item.lore", default.lore, |v| {
-                let lines = v.as_array()?;
-                (lines.len() <= MAX_LORE)
-                    .then(|| lines.iter().map(text).collect())
-                    .flatten()
-            }),
+            label: Label {
+                name: read.text("item.name", default.label.name),
+                lore: read.get("item.lore", default.label.lore, |v| {
+                    let lines = v.as_array()?;
+                    (lines.len() <= MAX_LORE)
+                        .then(|| lines.iter().map(text).collect())
+                        .flatten()
+                }),
+            },
             accept_silkspawners: read.flag("item.accept-silkspawners-items", false),
             disable_break: read.flag("permissions.disable-break", false),
             disable_place: read.flag("permissions.disable-place", false),
@@ -180,6 +183,7 @@ impl Values {
             deny_break: read.flag("messages.deny-break", true),
             deny_place: read.flag("messages.deny-place", true),
             deny_change: read.flag("messages.deny-change", true),
+            warn_destroy: read.flag("messages.warn-destroy", true),
             sounds: read.flag("messages.sounds", true),
             explosion_all: read.tiers("explosion.all"),
             explosion_normal: read.tiers("explosion.normal"),
