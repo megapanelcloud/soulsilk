@@ -24,14 +24,16 @@ pub fn save_flags(folder: &Path, section: &str, flags: &[(&str, bool)]) -> Resul
     fs::rename(&new, &path).map_err(failed)
 }
 
-/// Reads the key of this server, or makes one on the first start. A file that is there but
-/// broken is left alone: a new key would turn every spawner item into an unknown one.
-pub fn load_key(folder: &Path) -> Result<Key, String> {
+/// Reads the key of this server, or makes one on the first start; `true` when it was made. A
+/// file that is there but broken is left alone: a new key would turn every spawner item into
+/// an unknown one.
+pub fn load_key(folder: &Path) -> Result<(Key, bool), String> {
     let path = folder.join(KEY_FILE);
     match fs::read(&path) {
         Ok(bytes) => Key::new(&bytes)
+            .map(|key| (key, false))
             .ok_or_else(|| format!("{KEY_FILE} does not hold {KEY_LEN} bytes; restore it")),
-        Err(e) if e.kind() == ErrorKind::NotFound => create(folder, &path),
+        Err(e) if e.kind() == ErrorKind::NotFound => create(folder, &path).map(|key| (key, true)),
         Err(e) => Err(format!("cannot read {KEY_FILE}: {e}")),
     }
 }
@@ -61,9 +63,11 @@ mod tests {
     fn the_key_is_made_once_and_kept() {
         let folder = std::env::temp_dir().join(format!("soulsilk-key-{}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
-        let first = load_key(&folder).unwrap();
+        let (first, made) = load_key(&folder).unwrap();
+        assert!(made);
         let seal = first.seal(b"data").unwrap();
-        assert!(load_key(&folder).unwrap().verify(b"data", &seal));
+        let (again, made) = load_key(&folder).unwrap();
+        assert!(!made && again.verify(b"data", &seal));
         fs::write(folder.join(KEY_FILE), b"broken").unwrap();
         assert!(load_key(&folder).is_err());
         assert_eq!(fs::read(folder.join(KEY_FILE)).unwrap(), b"broken");

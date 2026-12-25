@@ -65,17 +65,29 @@ impl State {
         args: &[Arg<'_>; 2],
     ) -> Result<()> {
         let [count, mob] = *args;
+        let one = matches!(count, Arg::Text("1"));
         if sender.is_some_and(|uuid| uuid.to_u128() == target.to_u128()) {
-            reply(inv, Msg::GivenSelf, &[count, mob])?;
+            let msg = if one {
+                Msg::GivenSelfOne
+            } else {
+                Msg::GivenSelf
+            };
+            reply(inv, msg, &[count, mob])?;
             return Ok(());
         }
         let name = Player::new(target).name()?;
-        reply(inv, Msg::Given, &[count, mob, Arg::Text(&name)])?;
-        let from = match sender {
-            Some(uuid) => Player::new(uuid).name()?,
-            None => "Server".to_owned(),
+        let (given, received) = if one {
+            (Msg::GivenOne, Msg::ReceivedOne)
+        } else {
+            (Msg::Given, Msg::Received)
         };
-        Self::tell(target, Msg::Received, &[count, mob, Arg::Text(&from)]);
+        reply(inv, given, &[count, mob, Arg::Text(&name)])?;
+        // A sender hidden from the receiver stays unnamed.
+        let from = match sender {
+            Some(uuid) if Player::new(target).can_see(uuid)? => Player::new(uuid).name()?,
+            _ => "Server".to_owned(),
+        };
+        Self::tell(target, received, &[count, mob, Arg::Text(&from)]);
         Ok(())
     }
 }

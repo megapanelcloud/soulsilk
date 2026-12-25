@@ -9,6 +9,7 @@
 | `logic/rules` | What happens to a broken spawner |
 | `logic/label` | The item's name and lore, with the default as fallback |
 | `logic/explosion`, `logic/mob`, `logic/legacy` | Explosion tiers, mob names, items of SilkSpawners |
+| `logic/spawn_area` | The square of the server's spawn protection |
 | `logic/toml_edit` | Changes switches in `config.toml` and keeps the comments |
 | `events/breaking`, `events/placing`, `events/egg`, `events/explosion` | What players do |
 | `items` | Builds and reads spawner items |
@@ -24,6 +25,7 @@ How nothing gets doubled:
   server reports the drops of the block, so a break that another plugin cancels gives nothing.
 - The item is spawned as an entity of its own, never added to the block's drops: since beta.39 every handler
   of `BlockDrop` sees the original drops, so a later one would throw the addition away.
+- A spawn that fails gives nothing: a plugin that collects items cancels it after it has given the item.
 - A block is placed and its data written in the same callback, before the item is taken; there is never an
   empty spawner in between.
 - A mined spawner leaves no experience.
@@ -41,6 +43,9 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 scripts/package.sh         # dist/soulsilk-<version>.soul for this platform
 ```
+
+With [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) and zig, `scripts/package.sh` builds the
+Linux library against glibc 2.28.
 
 The package holds `THIRD_PARTY_LICENSES`; `scripts/third-party-licenses.py` writes it again after a change of
 dependencies or toolchain.

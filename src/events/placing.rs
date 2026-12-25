@@ -34,7 +34,9 @@ impl State {
         let item = e.item().to_owned()?;
         let values = self.values();
         let player = e.player();
-        let spawner = match items::read(&item, self.seal.as_ref(), values.accept_silkspawners)? {
+        let accept = values.accept_silkspawners;
+        let known = |mob: &_| game.holds(mob);
+        let spawner = match items::read(&item, self.seal.as_ref(), accept, known)? {
             Read::Plain => return Ok(()),
             Read::Unverified => {
                 e.cancel();

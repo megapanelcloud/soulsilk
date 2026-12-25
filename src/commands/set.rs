@@ -3,14 +3,15 @@
 use soulshale_plugin::abi::worlds::{ray_hit, raytrace_flag};
 use soulshale_plugin::services::{self, Action as Protected};
 use soulshale_plugin::{
-    BlockPos, BlockState, Ctx, Invocation, Player, Result, Sender, Uuid, Vec3, World, WorldHandle,
-    raw,
+    BlockPos, BlockState, Ctx, Invocation, OfflinePlayer, Player, Result, Sender, Uuid, Vec3,
+    World, WorldHandle, raw,
 };
 
 use super::{refuse, reply};
 use crate::events::breaking::spawner_at;
 use crate::feedback::TAKEN;
 use crate::logic::mob::Mob;
+use crate::logic::spawn_area;
 use crate::messages::{Arg, Msg};
 use crate::permissions::{Action, may};
 use crate::state::State;
@@ -44,6 +45,34 @@ fn looked_at(ctx: &Ctx<'_>, player: Uuid) -> Result<Option<(WorldHandle, BlockPo
         player,
     )?;
     Ok((hit.kind == ray_hit::BLOCK).then_some((place.world, hit.block)))
+}
+
+/// Whether the server's spawn protection keeps a player from a block. It guards the overworld,
+/// lets operators through and is off without any; no plugin is asked for it.
+fn spawn_protected(
+    ctx: &Ctx<'_>,
+    player: Uuid,
+    handle: WorldHandle,
+    pos: BlockPos,
+) -> Result<bool> {
+    let radius = raw::server::spawn_protection()?;
+    if radius <= 0 || World(handle).dimension()? != "minecraft:overworld" {
+        return Ok(false);
+    }
+    let operators = OfflinePlayer::operators()?;
+    if operators.is_empty()
+        || operators
+            .iter()
+            .any(|o| o.uuid.to_u128() == player.to_u128())
+    {
+        return Ok(false);
+    }
+    let spawn = ctx.world(handle).spawn_point()?.pos;
+    Ok(spawn_area::covers(
+        (spawn.x, spawn.z),
+        radius,
+        (pos.x, pos.z),
+    ))
 }
 
 /// Gives the spawner at a place another mob; mobs of a custom map go with the old one.
@@ -89,7 +118,9 @@ impl State {
             return refuse(inv, Msg::NoTarget, &[]);
         }
         // Without an answer nobody may be kept from it.
-        if !services::may(Some(player), Protected::Place, World(world), pos).unwrap_or(true) {
+        if spawn_protected(ctx, player, world, pos)?
+            || !services::may(Some(player), Protected::Place, World(world), pos).unwrap_or(true)
+        {
             return refuse(inv, Msg::Protected, &[]);
         }
         if spawner_at(ctx, world, pos)?.mobs() == [mob.clone()] {

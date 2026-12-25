@@ -27,6 +27,8 @@ pub struct Game {
     pub spawner: BlockState,
     /// The item type of the spawner.
     pub item: Key,
+    /// The entity type of a dropped item.
+    pub item_entity: Key,
     /// The items of `#minecraft:pickaxes`.
     pickaxes: Vec<Key>,
     /// Every mob a spawner can hold, sorted, without the empty one.
@@ -48,6 +50,7 @@ impl Game {
         Ok(Game {
             spawner: BlockState::parse("minecraft:spawner")?,
             item: Key::of("minecraft:spawner")?,
+            item_entity: Key::of("minecraft:item")?,
             pickaxes,
             mobs,
         })
@@ -60,7 +63,12 @@ impl Game {
 
     /// The mob a player named, `empty` included; `None` for an unknown one.
     pub fn mob(&self, text: &str) -> Option<Mob> {
-        Mob::parse(text).filter(|mob| mob.is_empty() || self.mobs.binary_search(mob).is_ok())
+        Mob::parse(text).filter(|mob| self.holds(mob))
+    }
+
+    /// Whether a spawner of this server can hold the mob, or none at all.
+    pub fn holds(&self, mob: &Mob) -> bool {
+        mob.is_empty() || self.mobs.binary_search(mob).is_ok()
     }
 
     /// The names a command suggests.

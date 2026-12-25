@@ -80,8 +80,14 @@ pub fn build(values: &Values, key: &Key, spawner: &Spawner, count: u32) -> Resul
     Ok(item)
 }
 
-/// Reads a spawner item.
-pub fn read(item: &ItemStack, key: Option<&Key>, accept_silkspawners: bool) -> Result<Read> {
+/// Reads a spawner item. An unsealed one of SilkSpawners counts only if it is accepted and
+/// the server knows its mob.
+pub fn read(
+    item: &ItemStack,
+    key: Option<&Key>,
+    accept_silkspawners: bool,
+    known: impl Fn(&Mob) -> bool,
+) -> Result<Read> {
     if let Some(data) = item.get_data::<Vec<u8>>(DATA_KEY)? {
         let seal = item.get_data::<Vec<u8>>(SEAL_KEY)?.unwrap_or_default();
         let sealed = key.is_some_and(|key| key.verify(&data, &seal));
@@ -95,7 +101,9 @@ pub fn read(item: &ItemStack, key: Option<&Key>, accept_silkspawners: bool) -> R
     };
     let settings = item.get_data::<String>(legacy::SETTINGS_KEY)?;
     Ok(match legacy::spawner(&mob, settings.as_deref()) {
-        Some(spawner) if accept_silkspawners => Read::Spawner(spawner),
+        Some(spawner) if accept_silkspawners && spawner.mobs().iter().all(known) => {
+            Read::Spawner(spawner)
+        }
         _ => Read::Unverified,
     })
 }

@@ -6,26 +6,43 @@ use toml::{Table, Value};
 /// cannot change safely.
 pub fn set_flags(text: &str, section: &str, flags: &[(&str, bool)]) -> Option<String> {
     let header = format!("[{section}]");
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let start = lines.iter().position(|line| line.trim() == header);
+    let ending = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_owned).collect();
+    if let Some(last) = lines.last_mut().filter(|line| !line.ends_with('\n')) {
+        last.push_str(ending);
+    }
+    let start = lines
+        .iter()
+        .position(|line| line.split('#').next().is_some_and(|l| l.trim() == header));
     let start = start.unwrap_or_else(|| {
-        lines.push(header.clone());
+        lines.push(format!("{header}{ending}"));
         lines.len() - 1
     });
     for &(key, value) in flags {
-        let line = format!("{key} = {value}");
         let found = lines[start + 1..]
             .iter()
             .take_while(|l| !l.trim_start().starts_with('['))
             .position(|l| assigns(l, key));
         match found {
-            Some(at) => lines[start + 1 + at] = line,
-            None => lines.insert(start + 1, line),
+            Some(at) => {
+                let line = &mut lines[start + 1 + at];
+                *line = with_value(line, value);
+            }
+            None => lines.insert(start + 1, format!("{key} = {value}{ending}")),
         }
     }
-    let mut changed = lines.join("\n");
-    changed.push('\n');
+    let changed = lines.concat();
     holds(&changed, section, flags).then_some(changed)
+}
+
+/// A line that sets a switch with another value; spacing, comment and line ending stay.
+fn with_value(line: &str, value: bool) -> String {
+    let after = line.find('=').map_or(line.len(), |at| at + 1);
+    let begin = line.len() - line[after..].trim_start_matches([' ', '\t']).len();
+    let end = line[begin..]
+        .find(|c: char| c.is_whitespace() || c == '#')
+        .map_or(line.len(), |at| begin + at);
+    format!("{}{value}{}", &line[..begin], &line[end..])
 }
 
 /// Whether a line sets this key.
@@ -56,7 +73,16 @@ mod tests {
         let text = "# top\n[a]\none = false\n\n[b]\n# careful\none = false\ntwo=false\n";
         assert_eq!(
             set_flags(text, "b", &FLAGS).unwrap(),
-            "# top\n[a]\none = false\n\n[b]\n# careful\none = true\ntwo = true\n"
+            "# top\n[a]\none = false\n\n[b]\n# careful\none = true\ntwo=true\n"
+        );
+    }
+
+    #[test]
+    fn comments_behind_values_and_windows_line_endings_stay() {
+        let text = "[b] # switches\r\none = false # see ticket\r\ntwo\t=  false#x\r\n";
+        assert_eq!(
+            set_flags(text, "b", &FLAGS).unwrap(),
+            "[b] # switches\r\none = true # see ticket\r\ntwo\t=  true#x\r\n"
         );
     }
 

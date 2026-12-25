@@ -21,7 +21,7 @@ Vanilla breaks a spawner slowly without a pickaxe, also with `pickaxe-required =
 |---|---|---|
 | `name` | `<yellow>{entity} Spawner` | name of spawner items, [MiniMessage](https://docs.advntr.dev/minimessage/format.html) |
 | `lore` | `["<gray>Mob: <white>{entity}"]` | up to 16 lines |
-| `accept-silkspawners-items` | `false` | place unsealed items of the Bukkit plugin SilkSpawners |
+| `accept-silkspawners-items` | `false` | place unsealed items of the Bukkit plugin SilkSpawners, if the server knows their mob |
 
 `{entity}` is the mob's name in the language of each player's game. Items that were already mined keep their
 name and lore. A name or lore the server cannot use is named in the log and by `/soulsilk reload`; spawner

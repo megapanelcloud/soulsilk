@@ -64,11 +64,17 @@ messages! {
     /// The server could not write the block, or the key is missing.
     Unavailable = "unavailable", ERROR, "Spawners cannot be handled right now. Please tell an admin.";
     /// The sender of `give`.
-    Given = "given", SUCCESS, "Gave %s %s spawner(s) to %s.";
+    Given = "given", SUCCESS, "Gave %s %s spawners to %s.";
+    /// The sender of `give` for one spawner.
+    GivenOne = "given_one", SUCCESS, "Gave %s %s spawner to %s.";
     /// `give` to oneself.
-    GivenSelf = "given_self", SUCCESS, "You received %s %s spawner(s).";
+    GivenSelf = "given_self", SUCCESS, "You received %s %s spawners.";
+    /// `give` of one spawner to oneself.
+    GivenSelfOne = "given_self_one", SUCCESS, "You received %s %s spawner.";
     /// The receiver of `give`.
-    Received = "received", SUCCESS, "You received %s %s spawner(s) from %s.";
+    Received = "received", SUCCESS, "You received %s %s spawners from %s.";
+    /// The receiver of `give` of one spawner.
+    ReceivedOne = "received_one", SUCCESS, "You received %s %s spawner from %s.";
     /// `set` worked.
     SetDone = "set_done", SUCCESS, "This spawner now spawns: %s.";
     /// `set` to what it is already.
@@ -196,7 +202,7 @@ mod tests {
         let mob = Mob::parse("cave_spider").unwrap();
         assert_eq!(
             Msg::Given.english(&[Arg::Text("2"), Arg::Mob(&mob), Arg::Text("Alex")]),
-            "Gave 2 Cave Spider spawner(s) to Alex."
+            "Gave 2 Cave Spider spawners to Alex."
         );
         assert_eq!(
             Msg::SetDone.english(&[Arg::Mob(&Mob::empty())]),

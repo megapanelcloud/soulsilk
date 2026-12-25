@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" alt="MegaPanel" width="128"></p>
+
 # SoulSilk
 
 Mine monster spawners with Silk Touch and place them somewhere else, on
@@ -27,8 +29,8 @@ Mine monster spawners with Silk Touch and place them somewhere else, on
 1. Put `soulsilk-<version>.soul` into the server's `plugins` folder.
 2. Restart the server. `plugins/soulsilk/config.toml` appears with every setting explained.
 
-Needs Soulshale 0.1.0-beta.39 (Minecraft 26.4.1) or later. A package holds the library for the platforms it
-was built on; [build it yourself](docs/DEVELOPMENT.md) for others. Optional:
+Needs Soulshale 0.1.0-beta.39 (Minecraft 26.4.1) or later, and on Linux glibc 2.28 or later. A package holds
+the library for the platforms it was built on; [build it yourself](docs/DEVELOPMENT.md) for others. Optional:
 [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) to show the placeholders, and a
 permissions plugin such as soulshale-perms.
 
@@ -53,6 +55,10 @@ it is gone and leaves experience. They are warned above the hotbar as soon as th
 (`warn-destroy`). Set `destroyable = false` to refuse that break instead. Players in creative mode break
 spawners without a drop.
 
+![The warning above the hotbar while mining a spawner with a wooden pickaxe](docs/images/warning.png)
+
+*The warning comes before the spawner is gone.*
+
 ## Commands
 
 `/soulsilk` (or `/silkspawners`) lists the commands you may use; a click types one into the chat.
@@ -68,7 +74,7 @@ spawners without a drop.
 | `/soulsilk version` | shows the version | `soulsilk.command.version` |
 
 `empty` is the name of a spawner without a mob. `set` asks protection plugins that answer the server's
-protection service, as for placing a block.
+protection service, as for placing a block, and keeps to the server's spawn protection.
 
 ![The help of /soulsilk in the chat](docs/images/help.png)
 
@@ -121,6 +127,10 @@ the server's placeholder service:
 ## Good to know
 
 - If you remove SoulSilk, its spawner items place empty spawners, as any renamed spawner item would.
+- A plugin that switches off the drops of a block break, or the game rule `block_drops false`, does not stop
+  the spawner item.
+- A plugin that cancels the spawn of item entities keeps the item from appearing. SoulSilk then gives nothing
+  and names the place in the log, because such a plugin may have handed the item out itself.
 - Spawner items from `/give` or the creative inventory are Vanilla's own; SoulSilk leaves them alone.
 - Explosions and pistons behave as in Vanilla: an exploded spawner drops nothing, pistons cannot move it.
 

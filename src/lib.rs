@@ -99,6 +99,16 @@ impl ConcurrentPlugin for SoulSilk {
         let key: Option<Key> = data_dir()
             .map_err(|e| e.to_string())
             .and_then(|folder| storage::load_key(&folder))
+            .map(|(key, made)| {
+                if made {
+                    soulshale_plugin::warn!(
+                        "made a new {}. Expected on the first start; otherwise restore the old \
+                         one from a backup, or spawner items sealed with it cannot be placed",
+                        storage::KEY_FILE
+                    );
+                }
+                key
+            })
             .inspect_err(|e| {
                 soulshale_plugin::error!("{e}; spawners can neither be mined nor placed");
             })

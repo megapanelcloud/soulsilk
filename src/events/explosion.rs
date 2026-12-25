@@ -3,7 +3,7 @@
 use soulshale_plugin::abi::worlds::explode_flag;
 use soulshale_plugin::event::BlockDropEvent;
 use soulshale_plugin::scheduler;
-use soulshale_plugin::{BlockPos, Ctx, ItemStack, Key, Owner, Result, Uuid, Vec3, WorldHandle};
+use soulshale_plugin::{BlockPos, Ctx, Key, Owner, Player, Result, Uuid, Vec3, WorldHandle};
 
 use crate::feedback::TAKEN;
 use crate::logic::explosion::{self, Tier};
@@ -49,54 +49,48 @@ impl State {
     }
 
     /// Puts the item of a mined spawner into the world, shielded when an explosion goes off
-    /// next to it. It is an entity of its own and not one of the block's drops: a plugin that
-    /// takes or replaces those can neither lose nor copy it.
+    /// next to it. It is an entity of its own and not one of the block's drops, which a later
+    /// handler would not see and could throw away.
     pub fn drop_spawner(
         &self,
         ctx: &Ctx<'_>,
         e: &BlockDropEvent<'_>,
-        item: &ItemStack,
+        item_entity: Key,
+        item: &str,
     ) -> Result<()> {
         let values = self.values();
-        let player = e.player();
+        let (player, world, pos) = (e.player(), e.world(), e.pos());
         let tier = self.explosion(player, &values.explosion_silktouch);
-        Self::drop_item(ctx, e.world(), e.pos(), player, item, tier.is_some())?;
-        if let Some(tier) = tier {
-            Self::explode_soon(e.world(), e.pos(), tier)?;
-        }
-        self.play(player, TAKEN);
-        Ok(())
-    }
-
-    /// Drops an item, if asked one that no explosion harms for a moment. A server that
-    /// refuses the item entity gives it to the player instead.
-    fn drop_item(
-        ctx: &Ctx<'_>,
-        world: WorldHandle,
-        pos: BlockPos,
-        player: Uuid,
-        item: &ItemStack,
-        shielded: bool,
-    ) -> Result<()> {
-        let shield = if shielded { ",Invulnerable:1b" } else { "" };
-        let item_type = Key::of("minecraft:item")?;
-        let spawned = item.to_snbt().and_then(|snbt| {
-            let nbt = format!("{{Item:{snbt},PickupDelay:10s{shield}}}");
-            ctx.world(world)
-                .spawn(item_type, centre(pos), 0.0, 0.0, &nbt)
-        });
-        match spawned {
-            Ok(entity) if shielded => {
+        let shield = if tier.is_some() {
+            ",Invulnerable:1b"
+        } else {
+            ""
+        };
+        let nbt = format!("{{Item:{item},PickupDelay:10s{shield}}}");
+        match ctx
+            .world(world)
+            .spawn(item_entity, centre(pos), 0.0, 0.0, &nbt)
+        {
+            Ok(entity) if tier.is_some() => {
                 scheduler::run_on(Owner::of_entity(entity), SHIELDED_TICKS, move |ctx| {
                     ctx.entity(entity).merge_nbt("{Invulnerable:0b}")
                 })?;
-                Ok(())
             }
-            Ok(_) => Ok(()),
-            Err(e) => {
-                soulshale_plugin::warn!("cannot drop a spawner, giving it to the player: {e}");
-                ctx.player(player).give(item)
-            }
+            Ok(_) => {}
+            // Never give it instead: whoever cancelled the spawn may have handed it out.
+            Err(why) => soulshale_plugin::warn!(
+                "the spawner item mined at {} {} {} by {} was not spawned: {why}. \
+                 SoulSilk gives nothing, another plugin may have collected it",
+                pos.x,
+                pos.y,
+                pos.z,
+                Player::new(player).name().unwrap_or_default()
+            ),
         }
+        if let Some(tier) = tier {
+            Self::explode_soon(world, pos, tier)?;
+        }
+        self.play(player, TAKEN);
+        Ok(())
     }
 }

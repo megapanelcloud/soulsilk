@@ -20,12 +20,24 @@ esac
 # The paths of this machine do not belong into a package. These flags get a target folder of
 # their own, so that they do not rebuild everything in target/release.
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$PWD=soulsilk --remap-path-prefix=$HOME=home"
-cargo build --locked --release --target-dir target/package
+# With cargo-zigbuild a Linux package also runs on older distributions (glibc 2.28, as the
+# server itself).
+build=(cargo build)
+built=target/package/release
+if [[ $target == *-linux-gnu ]]; then
+    if command -v cargo-zigbuild >/dev/null; then
+        build=(cargo zigbuild --target "$target.2.28")
+        built=target/package/$target/release
+    else
+        echo "cargo-zigbuild is missing: the package needs the glibc of this machine" >&2
+    fi
+fi
+"${build[@]}" --locked --release --target-dir target/package
 
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out/native/$target" "$out/docs" dist
-cp "target/package/release/$library" "$out/native/$target/"
+cp "$built/$library" "$out/native/$target/"
 cp plugin.toml README.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_LICENSES "$out/"
 cp -r lang LICENSES "$out/"
 cp docs/*.md "$out/docs/"

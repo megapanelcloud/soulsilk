@@ -6,5 +6,6 @@ pub mod legacy;
 pub mod mob;
 pub mod rules;
 pub mod seal;
+pub mod spawn_area;
 pub mod spawner;
 pub mod toml_edit;

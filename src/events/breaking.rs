@@ -5,7 +5,7 @@
 use soulshale_plugin::abi::game_mode;
 use soulshale_plugin::event::{BlockDamageEvent, BlockDropEvent, Event, PlayerBlockEvent};
 use soulshale_plugin::nbt::Compound;
-use soulshale_plugin::{BlockPos, Ctx, ItemStack, Player, Result, Uuid, WorldHandle, error, raw};
+use soulshale_plugin::{BlockPos, Ctx, Player, Result, Uuid, WorldHandle, error, raw};
 
 use crate::config::Values;
 use crate::items;
@@ -25,8 +25,8 @@ pub struct Pending {
     pub pos: (i32, i32, i32),
     /// What the rules decided.
     pub outcome: Outcome,
-    /// The item to drop when the player gets the spawner.
-    pub item: Option<ItemStack>,
+    /// The item to drop when the player gets the spawner, as SNBT.
+    pub item: Option<String>,
 }
 
 /// The data of the spawner block at a place.
@@ -100,8 +100,11 @@ impl State {
         let tool = tool(ctx, game, player)?;
         // The item is made while the block still stands: without it the spawner stays.
         let item = if permitted && values.rules.takes(tool) {
-            let item = self.seal.as_ref();
-            match item.map(|key| items::build(&values, key, &spawner, 1)) {
+            let item = self
+                .seal
+                .as_ref()
+                .map(|key| items::build(&values, key, &spawner, 1).and_then(|item| item.to_snbt()));
+            match item {
                 Some(Ok(item)) => Some(item),
                 failed => {
                     if let Some(Err(why)) = failed {
@@ -171,7 +174,7 @@ impl State {
             Outcome::Keep => {
                 e.set_experience(0);
                 if let Some(item) = &pending.item {
-                    self.drop_spawner(ctx, e, item)?;
+                    self.drop_spawner(ctx, e, game.item_entity, item)?;
                 }
             }
             Outcome::Destroy { unlucky } => {
